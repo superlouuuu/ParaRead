@@ -1,5 +1,5 @@
 {
-  "name": "LumenRead",
+  "name": "ParaRead",
   "description": "Ứng dụng đọc sách offline hỗ trợ nhập PDF và EPUB với chế độ đọc tiêu điểm từng đoạn văn, theo dõi tiến độ đọc và tùy chỉnh giao diện.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

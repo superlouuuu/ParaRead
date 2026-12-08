@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">LumenRead</string>
+    <string name="app_name">ParaRead</string>
     <string name="nav_library">Thư viện</string>
     <string name="nav_progress">Tiến độ</string>
     <string name="import_book">Nhập sách</string>

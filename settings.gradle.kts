@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "LumenRead"
+rootProject.name = "ParaRead"
 
 include(":app")
