@@ -211,6 +211,22 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun selectParagraph(paragraphIndex: Int) {
+        val state = _uiState.value
+        val book = state.book ?: return
+        if (state.isLoading || paragraphIndex !in state.paragraphs.indices) return
+        val direction = if (paragraphIndex >= state.currentParagraphIndex) {
+            GestureDirection.NEXT_PARAGRAPH
+        } else {
+            GestureDirection.PREV_PARAGRAPH
+        }
+        updateParagraphInCurrentPage(
+            book = book,
+            newParagraphIndex = paragraphIndex,
+            direction = direction
+        )
+    }
+
     fun jumpToLocation(pageIndex: Int, paragraphIndex: Int = 0) {
         val book = _uiState.value.book ?: return
         val safePage = pageIndex.coerceIn(0, (book.totalPages - 1).coerceAtLeast(0))

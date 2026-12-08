@@ -65,6 +65,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -242,6 +243,20 @@ fun ReaderScreen(
                     ScannedPdfSpotlightCanvas(
                         uiState = uiState,
                         palette = palette,
+                        onSelectBand = { bandIdx ->
+                            isHeaderVisible = false
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.selectParagraph(bandIdx)
+                        },
+                        onNextParagraph = {
+                            isHeaderVisible = false
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.nextParagraph()
+                        },
+                        onPreviousParagraph = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            viewModel.previousParagraph()
+                        },
                         onScrollUpRevealHeader = {
                             isHeaderVisible = true
                             headerActivityTick++
@@ -252,7 +267,21 @@ fun ReaderScreen(
                 else -> {
                     SpotlightParagraphList(
                         uiState = uiState,
-                        palette = palette
+                        palette = palette,
+                        onSelectParagraph = { index ->
+                            isHeaderVisible = false
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.selectParagraph(index)
+                        },
+                        onNextParagraph = {
+                            isHeaderVisible = false
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.nextParagraph()
+                        },
+                        onPreviousParagraph = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            viewModel.previousParagraph()
+                        }
                     )
                 }
             }
@@ -459,7 +488,10 @@ private fun ReaderTopBar(
 @Composable
 private fun SpotlightParagraphList(
     uiState: ReaderUiState,
-    palette: ReaderPalette
+    palette: ReaderPalette,
+    onSelectParagraph: (Int) -> Unit,
+    onNextParagraph: () -> Unit,
+    onPreviousParagraph: () -> Unit
 ) {
     val listState = rememberLazyListState()
     val density = LocalDensity.current
@@ -590,6 +622,10 @@ private fun SpotlightParagraphList(
                 )
 
                 val paragraphShape = RoundedCornerShape(14.dp)
+                val latestIsActive by rememberUpdatedState(isActive)
+                val latestOnSelect by rememberUpdatedState(onSelectParagraph)
+                val latestOnNext by rememberUpdatedState(onNextParagraph)
+                val latestOnPrev by rememberUpdatedState(onPreviousParagraph)
 
                 Box(
                     modifier = Modifier
@@ -601,6 +637,20 @@ private fun SpotlightParagraphList(
                         }
                         .clip(paragraphShape)
                         .background(highlightBg)
+                        .pointerInput(uiState.currentPageIndex, index) {
+                            detectTapGestures(
+                                onTap = {
+                                    if (latestIsActive) {
+                                        latestOnNext()
+                                    } else {
+                                        latestOnSelect(index)
+                                    }
+                                },
+                                onDoubleTap = {
+                                    latestOnPrev()
+                                }
+                            )
+                        }
                         .testTag(if (isActive) "active_spotlight_paragraph" else "dimmed_paragraph_$index")
                 ) {
                     Row(
@@ -652,6 +702,9 @@ private fun SpotlightParagraphList(
 private fun ScannedPdfSpotlightCanvas(
     uiState: ReaderUiState,
     palette: ReaderPalette,
+    onSelectBand: (Int) -> Unit,
+    onNextParagraph: () -> Unit,
+    onPreviousParagraph: () -> Unit,
     onScrollUpRevealHeader: () -> Unit
 ) {
     val bitmap = uiState.pdfPageBitmap ?: return
@@ -659,6 +712,10 @@ private fun ScannedPdfSpotlightCanvas(
     val activeBand = uiState.currentParagraphIndex.coerceIn(0, totalBands - 1)
     val spotlightEnabled = uiState.preferences.spotlightEnabled
     val maskAlpha = (1f - uiState.preferences.dimAlpha).coerceIn(0.45f, 0.88f)
+    val latestActiveBand by rememberUpdatedState(activeBand)
+    val latestOnSelectBand by rememberUpdatedState(onSelectBand)
+    val latestOnNext by rememberUpdatedState(onNextParagraph)
+    val latestOnPrev by rememberUpdatedState(onPreviousParagraph)
 
     val animatedBandTopFraction by animateFloatAsState(
         targetValue = activeBand.toFloat() / totalBands.toFloat(),
@@ -695,6 +752,24 @@ private fun ScannedPdfSpotlightCanvas(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(RoundedCornerShape(12.dp))
+                .pointerInput(totalBands) {
+                    detectTapGestures(
+                        onTap = { offset ->
+                            val height = size.height.coerceAtLeast(1)
+                            val tappedBand = ((offset.y / height.toFloat()) * totalBands)
+                                .toInt()
+                                .coerceIn(0, totalBands - 1)
+                            if (tappedBand == latestActiveBand) {
+                                latestOnNext()
+                            } else {
+                                latestOnSelectBand(tappedBand)
+                            }
+                        },
+                        onDoubleTap = {
+                            latestOnPrev()
+                        }
+                    )
+                }
         ) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
